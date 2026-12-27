@@ -83,6 +83,8 @@ python backend/tests/load_probe.py --base-url http://localhost:8081 \
 
 独立缓存首次测量的列表 P95 超过 3 秒，紧接的复测通过。香港服务器经 Nginx 和 HTTPS 的外网性能、地图和图片加载、Docker 重启后持久化仍需在部署后实测。
 
+同日，本地隔离的 MySQL 8.0.44、Redis 和 MinIO 环境通过 7 项后端集成测试。另行发布带 PNG 的点评后重启 MySQL 与 MinIO，再次读取同一家店铺、同一条点评及原图片，三个接口均返回 200，店铺和点评 ID 以及图片 SHA-256 与重启前一致。
+
 ### 部署配置校验
 
 Docker Compose 2.39.4 的 `config --quiet` 已通过本地 HTTP 和公网 HTTPS 两套配置。Nginx 1.28.3 已使用测试证书校验两套模板语法。香港服务器上的容器启动、证书域名、高德配置和公网访问待现场验证。
