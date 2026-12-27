@@ -1,0 +1,23 @@
+include /etc/nginx/campus-common.conf;
+
+server {
+    listen 80 default_server;
+    server_name ${PUBLIC_HOST};
+    return 308 https://${PUBLIC_HOST}$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${PUBLIC_HOST};
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:campus_tls:10m;
+    add_header Strict-Transport-Security "max-age=86400" always;
+
+    if ($host != ${PUBLIC_HOST}) { return 421; }
+
+    set $amap_security_code "${AMAP_SECURITY_CODE}";
+    include /etc/nginx/server-locations.conf;
+}
