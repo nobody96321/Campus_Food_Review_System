@@ -41,6 +41,8 @@ docker compose -f compose.yaml -f compose.https.yaml exec nginx nginx -s reload
 
 导入人工确认的门店时，将确认 CSV 放在项目目录，并用 `docker compose cp` 复制到运行中的 `backend:/tmp/`。再按数据导入说明运行 `docker compose exec backend python -m scripts.import_shops`，显式传入容器内 CSV 路径和核实后的正门坐标。公网部署时给 Compose 命令加相同的 `-f` 参数。
 
+采用 Certbot webroot 续签时，将 `ACME_WEBROOT` 设为签发时 `-w` 所用目录。HTTP 和 HTTPS 直接提供 `/.well-known/acme-challenge/`，其余 HTTP 路径跳转到 HTTPS。续签钩子将证书链和私钥安装到 `TLS_DIR`，再校验并重载 Nginx。使用 `certbot renew --dry-run` 核对验证路径。
+
 ## 后端验收和日志
 
 | 验收环节 | 操作及应记录的证据 |
@@ -81,13 +83,34 @@ python backend/tests/load_probe.py --base-url http://localhost:8081 \
 | 关键词搜索 | 395.865 ms | 762.449 ms | 332.007 ms | 0 |
 | 店铺详情 | 398.688 ms | 346.660 ms | 372.861 ms | 0 |
 
-独立缓存首次测量的列表 P95 超过 3 秒，紧接的复测通过。香港服务器经 Nginx 和 HTTPS 的外网性能、地图和图片加载、Docker 重启后持久化仍需在部署后实测。
+独立缓存首次测量的列表 P95 超过 3 秒，紧接的复测通过。香港服务器实测记录如下。
 
 同日，本地隔离的 MySQL 8.0.44、Redis 和 MinIO 环境通过 7 项后端集成测试。另行发布带 PNG 的点评后重启 MySQL 与 MinIO，再次读取同一家店铺、同一条点评及原图片，三个接口均返回 200，店铺和点评 ID 以及图片 SHA-256 与重启前一致。
 
 ### 部署配置校验
 
-Docker Compose 2.39.4 的 `config --quiet` 已通过本地 HTTP 和公网 HTTPS 两套配置。Nginx 1.28.3 已使用测试证书校验两套模板语法。香港服务器上的容器启动、证书域名、高德配置和公网访问待现场验证。
+Docker Compose 2.39.4 的 `config --quiet` 已通过本地 HTTP 和公网 HTTPS 两套配置。Nginx 1.28.3 已使用测试证书校验两套模板语法。
+
+### 香港服务器实测
+
+2026 年 12 月 27 日，香港 Ubuntu 24.04.1 服务器使用 Docker Engine 29.10.2 和 Docker Compose 5.8.1 部署于 `/opt/campus-food-review`。服务器直连镜像仓库多次超时。MySQL 8.4、Redis 7.4 Alpine 与 Nginx 1.28 Alpine 通过 Google 官方 Docker Hub 缓存下载 Linux amd64 归档，逐项核对 SHA-256 后上传，并在服务器用 `docker load` 导入。FastAPI 与 MinIO 镜像已在服务器构建。切换前导出 MySQL 逻辑备份，导入后核对迁移版本、六个分类、管理员账号及业务表行数，并保留原备份。五个运行服务均由 Compose 管理，初始化容器正常退出。
+
+| 项目 | 实测结果 |
+| --- | --- |
+| HTTPS | `janzenn.win` 源站及一个 Cloudflare 公网节点的首页、登录页、健康检查和分类接口返回 200。客户端访问另一个节点时出现超时。 |
+| 证书 | Let’s Encrypt 源站证书有效至 2027 年 3 月 27 日。Nginx 证书重载及 ACME 验证路径已核对，续期演练因服务器未能解析 ACME 测试端点失败。 |
+| 业务流程 | 隔离库验证 Secure 和 HttpOnly Cookie、普通账号后台拒绝、图文发布、重复提交拒绝、公开图读取、违规下架后图片 404 及禁止重发。点评下架前后统计从 4.0 分、2 条变为 3.0 分、1 条。 |
+| 演示数据 | 正式库待导入人工确认门店。性能及功能测试使用独立数据库和独立图片桶。 |
+
+香港服务器的 Docker 内网 HTTP 压测使用 100 家门店、1,000 条合成点评。每接口 100 次、10 并发。公网通过 Cloudflare 的同规模测试受客户端链路超时影响。独立压测入口已撤除。
+
+| 接口 | Docker 内网 P95 | Docker 内网失败数 | Cloudflare 公网失败数 |
+| --- | ---: | ---: | ---: |
+| 列表 | 919.694 ms | 0 | 98 |
+| 关键词搜索 | 202.905 ms | 0 | 100 |
+| 店铺详情 | 331.940 ms | 0 | 100 |
+
+公网性能验收待复测。云端容器重启后的持久化、高德真实地图加载和手机端走查待联合验收。
 
 ## 参考配置
 

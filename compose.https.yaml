@@ -6,6 +6,10 @@ services:
     volumes:
       - ./deploy/nginx/https.conf.template:/etc/nginx/templates/default.conf.template:ro
       - type: bind
+        source: ${ACME_WEBROOT:-./deploy/acme}
+        target: /var/www/campus-acme
+        read_only: true
+      - type: bind
         source: ${TLS_DIR:-./deploy/certs}
         target: /etc/nginx/tls
         read_only: true

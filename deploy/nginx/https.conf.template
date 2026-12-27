@@ -3,7 +3,15 @@ include /etc/nginx/campus-common.conf;
 server {
     listen 80 default_server;
     server_name ${PUBLIC_HOST};
-    return 308 https://${PUBLIC_HOST}$request_uri;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/campus-acme;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 308 https://${PUBLIC_HOST}$request_uri;
+    }
 }
 
 server {
@@ -17,6 +25,11 @@ server {
     add_header Strict-Transport-Security "max-age=86400" always;
 
     if ($host != ${PUBLIC_HOST}) { return 421; }
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/campus-acme;
+        try_files $uri =404;
+    }
 
     set $amap_security_code "${AMAP_SECURITY_CODE}";
     include /etc/nginx/server-locations.conf;
