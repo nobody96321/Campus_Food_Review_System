@@ -1,0 +1,13 @@
+services:
+  nginx:
+    ports: !override
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./deploy/nginx/https.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - type: bind
+        source: ${TLS_DIR:-./deploy/certs}
+        target: /etc/nginx/tls
+        read_only: true
+        bind:
+          create_host_path: false

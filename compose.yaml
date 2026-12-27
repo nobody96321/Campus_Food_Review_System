@@ -1,0 +1,111 @@
+x-backend-env: &backend-env
+  DATABASE_URL: mysql+pymysql://${MYSQL_USER:-campus}:${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}@mysql:3306/${MYSQL_DATABASE:-campus_food}?charset=utf8mb4
+  REDIS_URL: redis://redis:6379/0
+  MINIO_ENDPOINT: minio:9000
+  MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY is required}
+  MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+  MINIO_BUCKET: ${MINIO_BUCKET:-campus-review-images}
+  MINIO_SECURE: 'false'
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+  SESSION_MINUTES: ${SESSION_MINUTES:-60}
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+
+x-backend-image: &backend-image
+  image: campus-food-review-backend:local
+  build: ./backend
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_0900_ai_ci, --default-time-zone=+00:00]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-campus_food}
+      MYSQL_USER: ${MYSQL_USER:-campus}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=tcp -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: [redis-server, --save, '', --appendonly, 'no', --maxmemory, 64mb, --maxmemory-policy, allkeys-lru]
+
+  minio:
+    image: campus-food-review-minio:2025-10-15
+    build: ./deploy/minio
+    restart: unless-stopped
+    command: [server, /data, --address, ':9000', --console-address, ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/minio/health/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  init:
+    <<: *backend-image
+    environment:
+      <<: *backend-env
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+    command: [sh, -ec, 'python -m alembic upgrade head && python -m app.bootstrap']
+    restart: 'no'
+    depends_on:
+      mysql:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    environment: *backend-env
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      AMAP_SECURITY_CODE: ${AMAP_SECURITY_CODE:-}
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      NGINX_ENVSUBST_FILTER: '^(AMAP_SECURITY_CODE|PUBLIC_HOST)$'
+    ports:
+      - '127.0.0.1:${HTTP_PORT:-8080}:80'
+    volumes:
+      - ./deploy/nginx/http.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/nginx/campus-common.conf:/etc/nginx/campus-common.conf:ro
+      - ./deploy/nginx/server-locations.conf:/etc/nginx/server-locations.conf:ro
+      - ./deploy/nginx/amap-proxy.conf:/etc/nginx/amap-proxy.conf:ro
+      - type: bind
+        source: ${FRONTEND_DIST_DIR:-./frontend/dist}
+        target: /srv/site
+        read_only: true
+
+volumes:
+  mysql-data:
+  minio-data:
