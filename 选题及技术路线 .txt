@@ -1,0 +1,1 @@
+校园周边美食与店铺点评系统    Vue3 + FastAPI + MySQL + Redis + JWT + MinIO/OSS + 高德地图 + Docker/Nginx
