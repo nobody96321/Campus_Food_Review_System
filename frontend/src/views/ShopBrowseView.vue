@@ -79,17 +79,12 @@ loadCategories()
 <template>
   <main id="main-content" class="shell browse-page">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-body">
-        <p class="hero-location"><MapPin :size="16" aria-hidden="true" /> 重庆邮电大学 · 正门周边 2 公里</p>
-        <h1 id="hero-title">今天吃点什么？</h1>
-        <p class="hero-description">查找重邮附近的店铺、营业时间和校园点评。</p>
-        <form class="hero-search" role="search" @submit.prevent="navigate({ q: searchText.trim() })">
-          <label for="shop-search" class="sr-only">店铺名称</label>
-          <div class="search-input"><Search :size="20" aria-hidden="true" /><input id="shop-search" v-model="searchText" type="search" placeholder="搜索店铺名称" maxlength="100" /></div>
-          <button type="submit" class="button button-primary">搜索 <ArrowRight :size="17" aria-hidden="true" /></button>
-        </form>
-      </div>
-      <div class="hero-visual" aria-hidden="true"><img src="/images/chongqing-hotpot.webp" alt="" fetchpriority="high" width="1440" height="1000" /></div>
+      <h1 id="hero-title">是啊，吃什么啊</h1>
+      <form class="hero-search" role="search" @submit.prevent="navigate({ q: searchText.trim() })">
+        <label for="shop-search" class="sr-only">店铺名称</label>
+        <div class="search-input"><Search :size="20" aria-hidden="true" /><input id="shop-search" v-model="searchText" type="search" placeholder="搜索店铺名称" maxlength="100" /></div>
+        <button type="submit" class="button button-primary">搜索 <ArrowRight :size="17" aria-hidden="true" /></button>
+      </form>
     </section>
 
     <section class="results" aria-labelledby="results-heading">
@@ -135,19 +130,14 @@ loadCategories()
 
 <style scoped>
 .browse-page { padding-block: 20px 56px; }
-.hero { display: grid; grid-template-columns: 53% minmax(0, 1fr); min-height: 318px; border: 1px solid #e7deca; border-radius: 22px; overflow: hidden; background: #f2ebdb; }
-.hero-body { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 42px clamp(28px, 5vw, 62px); }
-.hero-location { display: flex; gap: 7px; align-items: center; color: var(--accent); font-size: 14px; font-weight: 700; }
-.hero h1 { font-family: 'Songti SC', 'SimSun', 'Noto Serif SC', serif; color: #173e30; font-weight: 800; font-size: clamp(36px, 5.25vw, 68px); line-height: 1.17; letter-spacing: -.075em; margin: 14px 0 10px; }
-.hero-description { color: #526657; line-height: 1.6; font-size: 15px; }
-.hero-search { display: flex; gap: 8px; min-width: 0; width: 100%; margin-top: 24px; }
+.hero { display: flex; align-items: center; justify-content: space-between; gap: clamp(24px, 4vw, 56px); padding-block: 10px; }
+.hero h1 { flex: 0 0 auto; font-family: 'Songti SC', 'SimSun', 'Noto Serif SC', serif; color: #173e30; font-weight: 800; font-size: clamp(36px, 5.25vw, 68px); line-height: 1.17; letter-spacing: -.075em; white-space: nowrap; }
+.hero-search { display: flex; align-items: stretch; gap: 8px; min-width: 0; width: min(100%, 500px); flex: 0 1 500px; }
 .search-input { display: flex; align-items: center; gap: 9px; flex: 1 1 210px; min-width: 0; padding: 0 12px; border: 1px solid #d7d6ca; color: var(--muted); background: #fffdf9; border-radius: 10px; }
 .search-input:focus-within { outline: 3px solid #ad671f; outline-offset: 2px; }
 .search-input svg { flex: 0 0 auto; }
 .search-input input { width: 100%; min-width: 0; height: 100%; padding: 10px 0; border: 0; background: transparent; color: var(--ink); outline: none; font-size: 16px; }
 .hero-search .button { min-height: 50px; flex: 0 0 auto; }
-.hero-visual { min-width: 0; position: relative; background: #603a22; }
-.hero-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 54%; }
 .results { display: grid; gap: 19px; margin-top: 35px; }
 .results-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .results-heading h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; }
@@ -175,16 +165,9 @@ loadCategories()
 .rated svg { fill: #df9c44; stroke: #8e4c17; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .notice .button { margin-left: 8px; }
-@media (max-width: 850px) { .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero-body { padding-inline: 24px; } }
+@media (max-width: 850px) { .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .browse-page { padding-block: 15px 38px; }
-  .hero { grid-template-columns: 1fr; border-radius: 15px; min-height: initial; }
-  .hero-body { padding: 25px 16px 21px; }
-  .hero h1 { margin-top: 10px; }
-  .hero-location { font-size: 12px; }
-  .hero-description { font-size: 13px; }
-  .hero-visual { min-height: 124px; }
-  .hero-search { margin-top: 15px; }
   .hero-search .button { padding-inline: 10px; }
   .hero-search .button svg { display: none; }
   .results { margin-top: 23px; gap: 12px; }
@@ -192,5 +175,9 @@ loadCategories()
   .category-bar button { padding-inline: 10px; }
   .shop-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .shop-card { padding: 14px; }
+}
+@media (max-width: 560px) {
+  .hero { flex-direction: column; align-items: stretch; gap: 16px; padding-block: 6px 8px; }
+  .hero-search { width: 100%; flex-basis: auto; }
 }
 </style>
