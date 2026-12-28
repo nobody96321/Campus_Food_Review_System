@@ -22,7 +22,7 @@ curl -fsS http://localhost:8080/api/v1/health
 
 1. 准备项目目录、指向服务器的域名和有效 HTTPS 证书。将证书链和私钥分别放到 `TLS_DIR/fullchain.pem` 和 `TLS_DIR/privkey.pem`。证书目录只读挂载。
 2. 设置根目录 .env 的 `PUBLIC_HOST=实际域名`、`PUBLIC_ORIGIN=https://实际域名`、`COOKIE_SECURE=true` 和 `AMAP_SECURITY_CODE=高德安全密钥`，使用独立的应用、MySQL、MinIO 与管理员凭证。服务器防火墙放行 80 和 443。
-3. 在前端 .env.production.local 中配置 `VITE_AMAP_KEY=高德 Web Key` 及 `VITE_AMAP_SERVICE_HOST=/amap/_AMapService`，在高德控制台将 Web Key 绑定实际访问域名。高德安全密钥在服务端 Nginx 配置中使用。然后在 frontend 目录运行 `npm ci` 和 `npm run build`。
+3. 在前端 .env.production.local 中配置 `VITE_AMAP_KEY=高德 Web Key` 及 `VITE_AMAP_SERVICE_HOST=/_AMapService`，在高德控制台将 Web Key 绑定实际访问域名。高德安全密钥在服务端 Nginx 配置中使用。然后在 frontend 目录运行 `npm ci` 和 `npm run build`。从旧版升级时请同时更新 Nginx 配置并重新构建前端。
 4. 在项目根目录执行以下命令，再换用手机蜂窝网络和电脑外部网络验收。
 
 ~~~sh
@@ -32,7 +32,7 @@ docker compose -f compose.yaml -f compose.https.yaml ps -a
 docker compose -f compose.yaml -f compose.https.yaml exec nginx nginx -t
 ~~~
 
-HTTP 请求重定向到配置的 HTTPS 域名，Nginx 转发 `/api/` 和 `/amap/_AMapService/`，并为 Vue 页面刷新提供路由回退。高德样式请求走 `webapi.amap.com`，Web 服务请求走 `restapi.amap.com`。外网只暴露 Nginx 的入口端口。MySQL、Redis、MinIO API 与控制台使用项目内部容器网络。证书续签后执行 Nginx 测试并重载。
+HTTP 请求重定向到配置的 HTTPS 域名，Nginx 转发 `/api/` 和 `/_AMapService/`，并为 Vue 页面刷新提供路由回退。旧代理路径 `/amap/_AMapService/` 在 Nginx 内部转发到一级路径。高德样式请求走 `webapi.amap.com`，Web 服务请求走 `restapi.amap.com`。外网只暴露 Nginx 的入口端口。MySQL、Redis、MinIO API 与控制台使用项目内部容器网络。证书续签后执行 Nginx 测试并重载。
 
 ~~~sh
 docker compose -f compose.yaml -f compose.https.yaml exec nginx nginx -t

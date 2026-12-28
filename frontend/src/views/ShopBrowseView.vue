@@ -106,7 +106,7 @@ loadCategories()
       <div v-if="loading" class="panel empty-state" role="status"><Compass :size="28" aria-hidden="true" /><p>正在查找店铺…</p></div>
       <div v-else-if="error" class="panel empty-state" role="alert"><h3>店铺加载失败</h3><p>{{ error }}</p><button class="button" type="button" @click="loadShops">重新加载</button></div>
       <div v-else-if="!total" class="panel empty-state"><Search :size="29" aria-hidden="true" /><h3>{{ view === 'map' ? '没有可标记的店铺' : '没有找到符合条件的店铺' }}</h3><p>{{ view === 'map' ? '可在列表中查看没有坐标的店铺。' : '试试其他店名或餐饮分类。' }}</p><button v-if="view === 'map'" type="button" class="button" @click="navigate({ view: 'list' })">查看列表</button><button v-else-if="keyword || category" type="button" class="button" @click="navigate({ q: '', category_id: '' })">清空筛选</button></div>
-      <CampusMap v-else-if="view === 'map'" :shops="shops" @select="shop => router.push(openShop(shop))" />
+      <CampusMap v-else-if="view === 'map'" :shops="shops" view-mode="3D" @select="shop => router.push(openShop(shop))" />
       <template v-else>
         <ul class="shop-grid">
           <li v-for="shop in shops" :key="shop.id">
