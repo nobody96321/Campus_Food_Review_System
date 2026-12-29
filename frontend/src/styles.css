@@ -14,6 +14,17 @@
   --danger: #a13229;
   --gold: #a95a1d;
   --radius: 16px;
+  --hero-title-scale: 1;
+  --hero-search-width: 300px;
+  --hero-search-height: 37.5px;
+  --home-section-gap: 8px;
+  --home-section-gap-mobile: 5px;
+  --card-gap: 11px;
+  --card-gap-mobile: 7px;
+  --category-radius: 40px;
+  --card-radius: 16px;
+  --map-height: 640px;
+  --map-height-mobile: 443px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-width: 0; }

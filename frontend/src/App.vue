@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Compass, LayoutDashboard, LogOut, Soup } from 'lucide-vue-next'
 import { logout, session } from './auth.js'
@@ -7,6 +7,8 @@ import { logout, session } from './auth.js'
 const route = useRoute()
 const router = useRouter()
 const demo = import.meta.env.MODE === 'demo'
+const DesignTuner = import.meta.env.DEV ? defineAsyncComponent(() => import('./design/DesignTuner.vue')) : null
+const showDesignTuner = computed(() => import.meta.env.DEV && route.name === 'browse' && route.query.design === '1')
 const busy = ref(false)
 const error = ref('')
 const authQuery = computed(() => ['login', 'register'].includes(route.name) ? { redirect: route.query.redirect } : { redirect: route.fullPath })
@@ -66,6 +68,7 @@ async function signOut() {
       <span>校园周边美食与店铺点评系统</span>
     </div>
   </footer>
+  <component :is="DesignTuner" v-if="showDesignTuner && DesignTuner" />
 </template>
 
 <style scoped>

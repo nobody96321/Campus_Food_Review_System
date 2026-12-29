@@ -4,10 +4,32 @@
 
 ## 修改目录
 
+- [2026-12-29：首页组件模块化与设计调节面板](#首页组件模块化与设计调节面板)
+- [2026-12-29：默认样式与搜索控件调整](#默认样式与搜索控件调整)
 - [2026-12-29：地图视图布局优化](#地图视图布局优化)
 - [2026-12-28：首页顶部区域精简](#首页顶部区域精简)
 
 ## 2026-12-29
+
+### 首页组件模块化与设计调节面板
+
+- **修改范围**：`frontend/src/components/browse/`、`frontend/src/components/ui/AppImage.vue`、`frontend/src/design/`、`frontend/src/views/ShopBrowseView.vue`、`frontend/src/App.vue`、`frontend/src/main.js`、`frontend/src/styles.css`、`frontend/src/components/CampusMap.vue`
+- **组件拆分**：首页拆分为 `BrowseHero`（标题与搜索）、`BrowseToolbar`（分类与列表/地图切换）、`ShopCard`（店铺卡片）；`ShopBrowseView.vue` 只保留数据加载、路由与页面编排逻辑。
+- **图片模块**：新增可复用的 `AppImage`，支持图片比例、`cover / contain` 填充方式、裁剪焦点、圆角，以及加载失败时的占位提示。
+- **实时设计调节**：仅开发环境通过 `?design=1` 显示“首页设计调节”面板，可调整主题色、标题字号、搜索栏宽度与高度、区间间距、卡片间距与圆角、分类按钮圆角、地图高度；支持本机持久化、恢复默认、复制 CSS 变量及收起面板。
+- **响应式调节面板**：宽屏（≥1240px）为右侧固定面板并自动留出页面空间；较窄屏幕变为底部抽屉，仍可同时预览页面上半部分。
+- **生产环境隔离**：设计调节面板只存在于开发预览，Vite 生产构建不包含该面板。
+- **验证结果**：已验证滑块、颜色、图片参数、收起/展开、刷新后保留以及恢复默认；复制 CSS 变量输出正确；生产构建通过。
+
+### 默认样式与搜索控件调整
+
+- **修改范围**：`frontend/src/styles.css`、`frontend/src/design/designTokens.js`、`frontend/src/components/browse/BrowseHero.vue`、`frontend/src/components/browse/BrowseToolbar.vue`、`frontend/src/views/ShopBrowseView.vue`、`frontend/src/components/CampusMap.vue`
+- **标题文案**：由“是啊，吃什么啊”改为“是啊，吃什么呢”。
+- **搜索控件**：搜索输入框与搜索按钮的高度均由 50px 缩小到 37.5px（原来的 3/4），内部图标与文字保持垂直居中；宽度保持 300px。
+- **底部对齐**：搜索控件底边按标题字号向上收，与标题“是啊”的字形底部对齐；手机端上下排列时取消该位移。
+- **默认值写回代码**：搜索栏宽度 300px、高度 37.5px；标题区到筛选区间距 8px（手机端 5px）；店铺卡片间距 11px（手机端 7px）；分类按钮圆角 40px；地图高度 640px（手机端 443px）。主题色 `#245744`、标题桌面基准字号 68px、店铺卡片圆角 16px 保持不变。
+- **调节面板同步**：新增“搜索栏高度”滑块，默认 37.5px；所有滑块默认值与正式样式一致，旧浏览器中与新默认值相同的临时覆盖会被自动忽略。
+- **验证结果**：生产构建通过；在 1600px、1280px、768px、620px、560px、390px 宽度下无横向溢出，桌面端输入框、按钮与标题字形底部对齐。
 
 ### 地图视图布局优化
 

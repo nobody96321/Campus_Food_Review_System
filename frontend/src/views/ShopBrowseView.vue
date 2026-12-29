@@ -1,12 +1,16 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Compass, List, MapPin, MapPinned, Search, Soup, Star } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Compass, Search } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
+import BrowseHero from '../components/browse/BrowseHero.vue'
+import BrowseToolbar from '../components/browse/BrowseToolbar.vue'
+import ShopCard from '../components/browse/ShopCard.vue'
 import CampusMap from '../components/CampusMap.vue'
 
 const route = useRoute()
 const router = useRouter()
+const heroTitle = '是啊，吃什么呢'
 const keyword = computed(() => typeof route.query.q === 'string' ? route.query.q : '')
 const category = computed(() => typeof route.query.category_id === 'string' ? route.query.category_id : '')
 const view = computed(() => route.query.view === 'map' ? 'map' : 'list')
@@ -23,7 +27,8 @@ const categoryError = ref('')
 let controller
 
 function browseQuery(changes = {}) {
-  const next = { q: keyword.value, category_id: category.value, view: view.value, page: 1, ...changes }
+  const design = import.meta.env.DEV && route.query.design === '1' ? { design: '1' } : {}
+  const next = { q: keyword.value, category_id: category.value, view: view.value, page: 1, ...design, ...changes }
   return Object.fromEntries(Object.entries(next).filter(([key, value]) => value && !(key === 'view' && value === 'list') && !(key === 'page' && value === 1)))
 }
 
@@ -33,10 +38,6 @@ function navigate(changes) {
 
 function openShop(shop) {
   return { name: 'shop', params: { id: shop.id }, query: { from: route.fullPath } }
-}
-
-function showRating(shop) {
-  return shop.avg_rating == null || !Number(shop.review_count) ? '暂无评分' : Number(shop.avg_rating).toFixed(1)
 }
 
 async function loadCategories() {
@@ -78,14 +79,7 @@ loadCategories()
 
 <template>
   <main id="main-content" class="shell browse-page">
-    <section class="hero" aria-labelledby="hero-title">
-      <h1 id="hero-title">是啊，吃什么啊</h1>
-      <form class="hero-search" role="search" @submit.prevent="navigate({ q: searchText.trim() })">
-        <label for="shop-search" class="sr-only">店铺名称</label>
-        <div class="search-input"><Search :size="20" aria-hidden="true" /><input id="shop-search" v-model="searchText" type="search" placeholder="搜索店铺名称" maxlength="100" /></div>
-        <button type="submit" class="button button-primary">搜索 <ArrowRight :size="17" aria-hidden="true" /></button>
-      </form>
-    </section>
+    <BrowseHero v-model="searchText" :title="heroTitle" @search="navigate({ q: searchText.trim() })" />
 
     <section
       class="results"
@@ -99,16 +93,13 @@ loadCategories()
           <p v-if="!loading && !error" aria-live="polite">找到店铺 <strong>{{ total }}</strong> 家</p>
         </div>
       </div>
-      <div class="results-toolbar">
-        <div class="category-bar" role="group" aria-label="餐饮分类">
-          <button type="button" :aria-pressed="!category" @click="navigate({ category_id: '' })">全部分类</button>
-          <button v-for="entry in categories" :key="entry.id" type="button" :aria-pressed="String(entry.id) === category" @click="navigate({ category_id: String(entry.id) })">{{ entry.name }}</button>
-        </div>
-        <div class="view-toggle" role="group" aria-label="显示方式">
-          <button type="button" :aria-pressed="view === 'list'" @click="navigate({ view: 'list' })"><List :size="17" aria-hidden="true" /> 列表</button>
-          <button type="button" :aria-pressed="view === 'map'" @click="navigate({ view: 'map' })"><MapPinned :size="17" aria-hidden="true" /> 地图</button>
-        </div>
-      </div>
+      <BrowseToolbar
+        :categories="categories"
+        :category="category"
+        :view="view"
+        @update:category="value => navigate({ category_id: value })"
+        @update:view="value => navigate({ view: value })"
+      />
       <p v-if="categoryError" class="notice notice-error" role="alert">分类加载失败。<button class="button" type="button" @click="loadCategories">重新获取</button></p>
       <div v-if="loading" class="panel empty-state" role="status"><Compass :size="28" aria-hidden="true" /><p>正在查找店铺…</p></div>
       <div v-else-if="error" class="panel empty-state" role="alert"><h3>店铺加载失败</h3><p>{{ error }}</p><button class="button" type="button" @click="loadShops">重新加载</button></div>
@@ -117,12 +108,7 @@ loadCategories()
       <template v-else>
         <ul class="shop-grid">
           <li v-for="shop in shops" :key="shop.id">
-            <RouterLink :to="openShop(shop)" class="shop-card panel">
-              <div class="card-top"><span class="shop-icon"><Soup :size="22" :stroke-width="1.6" aria-hidden="true" /></span><span class="category-label">{{ shop.category?.name || '餐饮店铺' }}</span><ArrowUpRight class="card-arrow" :size="19" aria-hidden="true" /></div>
-              <h3>{{ shop.name }}</h3>
-              <p class="address"><MapPin :size="15" aria-hidden="true" /> <span>{{ shop.address }}</span></p>
-              <div class="card-bottom"><strong :class="{ rated: Number(shop.review_count) > 0 }"><Star :size="16" aria-hidden="true" /> {{ showRating(shop) }}</strong><span>{{ shop.review_count ?? 0 }} 条点评</span></div>
-            </RouterLink>
+            <ShopCard :shop="shop" :to="openShop(shop)" />
           </li>
         </ul>
         <nav v-if="maxPage > 1" class="pager" aria-label="店铺分页">
@@ -137,58 +123,18 @@ loadCategories()
 
 <style scoped>
 .browse-page { padding-block: 20px 56px; }
-.hero { display: flex; align-items: center; justify-content: space-between; gap: clamp(24px, 4vw, 56px); padding-block: 10px; }
-.hero h1 { flex: 0 0 auto; font-family: 'Songti SC', 'SimSun', 'Noto Serif SC', serif; color: #173e30; font-weight: 800; font-size: clamp(36px, 5.25vw, 68px); line-height: 1.17; letter-spacing: -.075em; white-space: nowrap; }
-.hero-search { display: flex; align-items: stretch; gap: 8px; min-width: 0; width: min(100%, 500px); flex: 0 1 500px; }
-.search-input { display: flex; align-items: center; gap: 9px; flex: 1 1 210px; min-width: 0; padding: 0 12px; border: 1px solid #d7d6ca; color: var(--muted); background: #fffdf9; border-radius: 10px; }
-.search-input:focus-within { outline: 3px solid #ad671f; outline-offset: 2px; }
-.search-input svg { flex: 0 0 auto; }
-.search-input input { width: 100%; min-width: 0; height: 100%; padding: 10px 0; border: 0; background: transparent; color: var(--ink); outline: none; font-size: 16px; }
-.hero-search .button { min-height: 50px; flex: 0 0 auto; }
-.results { display: grid; gap: 19px; margin-top: 35px; }
+.results { display: grid; gap: 19px; margin-top: var(--home-section-gap, 8px); }
 .results--map { gap: 14px; }
 .results-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .results-heading h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; }
 .results-heading p { margin-top: 4px; color: var(--muted); font-size: 14px; }
-.results-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
-.view-toggle { display: flex; flex: 0 0 auto; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: #ecefe7; }
-.view-toggle button, .category-bar button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid transparent; border-radius: 8px; background: transparent; padding: 5px 12px; color: var(--accent); white-space: nowrap; font-size: 14px; font-weight: 650; }
-.view-toggle button[aria-pressed='true'] { background: var(--surface); box-shadow: 0 1px 3px #1d362d1a; }
-.category-bar { display: flex; flex: 1 1 auto; flex-wrap: nowrap; gap: 7px; min-width: 0; overflow-x: auto; padding-block: 4px; overscroll-behavior-inline: contain; scrollbar-width: none; }
-.category-bar::-webkit-scrollbar { display: none; }
-.category-bar button { flex: 0 0 auto; border-radius: 25px; background: var(--surface); border-color: var(--border); }
-.category-bar button:hover, .view-toggle button:hover { border-color: #aebeb2; }
-.category-bar button[aria-pressed='true'] { background: var(--accent); color: #fff; border-color: var(--accent); }
-.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin: 0; padding: 0; list-style: none; }
-.shop-card { display: flex; height: 100%; flex-direction: column; padding: 17px; transition: border-color .15s, box-shadow .15s; }
-.shop-card:hover { border-color: #a3b6a6; box-shadow: 0 7px 21px #1d362d0d; }
-.card-top { display: flex; align-items: center; gap: 9px; }
-.shop-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: 0 0 auto; }
-.category-label { background: #f5eee1; color: #765525; border-radius: 5px; padding: 4px 7px; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
-.card-arrow { margin-left: auto; color: var(--accent); flex: 0 0 auto; }
-.shop-card h3 { font-size: 21px; margin: 12px 0 5px; overflow-wrap: anywhere; }
-.address { display: flex; gap: 6px; margin-bottom: 12px; color: var(--muted); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
-.address svg { flex: 0 0 auto; margin-top: 3px; }
-.card-bottom { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 12px; margin-top: auto; color: var(--muted); font-size: 13px; }
-.card-bottom strong { display: flex; gap: 6px; align-items: center; font-size: 14px; }
-.card-bottom .rated { color: #8e4c17; }
-.rated svg { fill: #df9c44; stroke: #8e4c17; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--card-gap, 11px); margin: 0; padding: 0; list-style: none; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .notice .button { margin-left: 8px; }
 @media (max-width: 850px) { .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
   .browse-page { padding-block: 15px 38px; }
-  .hero-search .button { padding-inline: 10px; }
-  .hero-search .button svg { display: none; }
-  .results { margin-top: 23px; gap: 12px; }
-  .results-toolbar { gap: 8px; }
-  .view-toggle button { padding-inline: 8px; min-height: 38px; }
-  .category-bar button { padding-inline: 10px; }
-  .shop-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .shop-card { padding: 14px; }
-}
-@media (max-width: 560px) {
-  .hero { flex-direction: column; align-items: stretch; gap: 16px; padding-block: 6px 8px; }
-  .hero-search { width: 100%; flex-basis: auto; }
+  .results { margin-top: var(--home-section-gap-mobile, 5px); gap: 12px; }
+  .shop-grid { grid-template-columns: minmax(0, 1fr); gap: var(--card-gap-mobile, 7px); }
 }
 </style>
