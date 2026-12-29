@@ -461,7 +461,7 @@ async function viewPhoto(image, index) {
 .detail-status h1, .shop-map h2, .section-heading h2, .composer-panel h2 { margin: 0; }
 .shop-overview, .detail-content { display: grid; gap: 1.15rem; align-items: start; }
 .shop-overview { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); margin-bottom: 1.15rem; align-items: stretch; }
-.detail-content { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.detail-content { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
 .shop-summary { padding: clamp(1.2rem, 4vw, 2.35rem); background: linear-gradient(140deg, #e5eee6 0%, var(--surface) 82%); }
 .shop-summary .eyebrow { margin: 0 0 0.65rem; }
 .shop-summary h1 { font-size: clamp(1.75rem, 4.5vw, 3.35rem); line-height: 1.16; letter-spacing: -0.035em; margin: 0 0 1rem; overflow-wrap: anywhere; }
