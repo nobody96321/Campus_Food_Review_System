@@ -87,20 +87,27 @@ loadCategories()
       </form>
     </section>
 
-    <section class="results" aria-labelledby="results-heading">
-      <div class="results-heading">
+    <section
+      class="results"
+      :class="{ 'results--map': view === 'map' }"
+      :aria-labelledby="view === 'list' ? 'results-heading' : null"
+      :aria-label="view === 'map' ? '周边店铺地图' : null"
+    >
+      <div v-if="view === 'list'" class="results-heading">
         <div>
           <h2 id="results-heading">探索周边店铺</h2>
-          <p v-if="!loading && !error" aria-live="polite">{{ view === 'map' ? '有坐标的店铺 ' : '找到店铺 ' }}<strong>{{ total }}</strong> 家</p>
+          <p v-if="!loading && !error" aria-live="polite">找到店铺 <strong>{{ total }}</strong> 家</p>
+        </div>
+      </div>
+      <div class="results-toolbar">
+        <div class="category-bar" role="group" aria-label="餐饮分类">
+          <button type="button" :aria-pressed="!category" @click="navigate({ category_id: '' })">全部分类</button>
+          <button v-for="entry in categories" :key="entry.id" type="button" :aria-pressed="String(entry.id) === category" @click="navigate({ category_id: String(entry.id) })">{{ entry.name }}</button>
         </div>
         <div class="view-toggle" role="group" aria-label="显示方式">
           <button type="button" :aria-pressed="view === 'list'" @click="navigate({ view: 'list' })"><List :size="17" aria-hidden="true" /> 列表</button>
           <button type="button" :aria-pressed="view === 'map'" @click="navigate({ view: 'map' })"><MapPinned :size="17" aria-hidden="true" /> 地图</button>
         </div>
-      </div>
-      <div class="category-bar" role="group" aria-label="餐饮分类">
-        <button type="button" :aria-pressed="!category" @click="navigate({ category_id: '' })">全部分类</button>
-        <button v-for="entry in categories" :key="entry.id" type="button" :aria-pressed="String(entry.id) === category" @click="navigate({ category_id: String(entry.id) })">{{ entry.name }}</button>
       </div>
       <p v-if="categoryError" class="notice notice-error" role="alert">分类加载失败。<button class="button" type="button" @click="loadCategories">重新获取</button></p>
       <div v-if="loading" class="panel empty-state" role="status"><Compass :size="28" aria-hidden="true" /><p>正在查找店铺…</p></div>
@@ -139,14 +146,17 @@ loadCategories()
 .search-input input { width: 100%; min-width: 0; height: 100%; padding: 10px 0; border: 0; background: transparent; color: var(--ink); outline: none; font-size: 16px; }
 .hero-search .button { min-height: 50px; flex: 0 0 auto; }
 .results { display: grid; gap: 19px; margin-top: 35px; }
+.results--map { gap: 14px; }
 .results-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .results-heading h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; }
 .results-heading p { margin-top: 4px; color: var(--muted); font-size: 14px; }
-.view-toggle { display: flex; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: #ecefe7; }
+.results-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.view-toggle { display: flex; flex: 0 0 auto; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 11px; background: #ecefe7; }
 .view-toggle button, .category-bar button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid transparent; border-radius: 8px; background: transparent; padding: 5px 12px; color: var(--accent); white-space: nowrap; font-size: 14px; font-weight: 650; }
 .view-toggle button[aria-pressed='true'] { background: var(--surface); box-shadow: 0 1px 3px #1d362d1a; }
-.category-bar { display: flex; flex-wrap: wrap; gap: 7px; }
-.category-bar button { border-radius: 25px; background: var(--surface); border-color: var(--border); }
+.category-bar { display: flex; flex: 1 1 auto; flex-wrap: nowrap; gap: 7px; min-width: 0; overflow-x: auto; padding-block: 4px; overscroll-behavior-inline: contain; scrollbar-width: none; }
+.category-bar::-webkit-scrollbar { display: none; }
+.category-bar button { flex: 0 0 auto; border-radius: 25px; background: var(--surface); border-color: var(--border); }
 .category-bar button:hover, .view-toggle button:hover { border-color: #aebeb2; }
 .category-bar button[aria-pressed='true'] { background: var(--accent); color: #fff; border-color: var(--accent); }
 .shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin: 0; padding: 0; list-style: none; }
@@ -171,6 +181,7 @@ loadCategories()
   .hero-search .button { padding-inline: 10px; }
   .hero-search .button svg { display: none; }
   .results { margin-top: 23px; gap: 12px; }
+  .results-toolbar { gap: 8px; }
   .view-toggle button { padding-inline: 8px; min-height: 38px; }
   .category-bar button { padding-inline: 10px; }
   .shop-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }

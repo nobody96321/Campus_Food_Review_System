@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.campus-map { position: relative; min-height: 448px; overflow: hidden; isolation: isolate; background: #e9eee5; border: 1px solid var(--border); border-radius: var(--radius); }
+.campus-map { position: relative; min-height: 520px; overflow: hidden; isolation: isolate; background: #e9eee5; border: 1px solid var(--border); border-radius: var(--radius); }
 .campus-map.compact { min-height: 245px; }
 .map-canvas, .map-placeholder { position: absolute; inset: 0; }
 .map-placeholder { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 9px; color: var(--accent); background: #e9eee5; text-align: center; padding: 18px; }
@@ -129,5 +129,5 @@ onBeforeUnmount(() => {
 .view-angles { position: absolute; right: 12px; bottom: 12px; z-index: 200; margin: 0; padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 13px; font-variant-numeric: tabular-nums; }
 .marker-links { display: flex; list-style: none; flex-wrap: wrap; gap: 7px; padding: 0; margin: 12px 0 0; }
 .marker-links .button { font-size: 13px; min-height: 40px; }
-@media (max-width: 620px) { .campus-map { min-height: 330px; } .campus-map.compact { min-height: 215px; } }
+@media (max-width: 620px) { .campus-map { min-height: 360px; } .campus-map.compact { min-height: 215px; } }
 </style>
