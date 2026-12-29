@@ -4,7 +4,7 @@ import { List, MapPinned } from 'lucide-vue-next'
 defineProps({
   categories: { type: Array, default: () => [] },
   category: { type: String, default: '' },
-  view: { type: String, default: 'list' },
+  view: { type: String, default: 'map' },
 })
 
 const emit = defineEmits(['update:category', 'update:view'])

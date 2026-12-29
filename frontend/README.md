@@ -44,8 +44,8 @@ location / {
 
 高德代理单独按 [高德安全密钥配置](https://lbs.amap.com/api/javascript-api-v2/guide/abc/prepare) 设置，使用一级路径 `/_AMapService`。地图加载失败时，用户可继续使用列表、地址与点评。
 
-查店页 3D 地图可通过 `.env.local` 的 `VITE_AMAP_3D_PITCH` 和 `VITE_AMAP_3D_ROTATION` 设置初始倾角和朝向，默认值为 50 度和 63 度。地图依据当前店铺分布调整中心和缩放，开发预览的地图右下角显示当前角度。
-查店页默认使用 GeoHUB 发布的「山城食笺查店地图」，保留校园地标并隐藏底图的餐饮标注。可用 `VITE_AMAP_3D_STYLE_ID` 更换样式，显式留空可使用高德标准底图。修改配置后重启 Vite。
+查店页默认打开 3D 地图，初始缩放为 18 级，地图中心依据当前店铺分布确定。滚轮每次调整 0.2 级。标记上方显示去掉括号后缀的店名，点击标记或店名可进入详情。可在 `.env.local` 中通过 `VITE_AMAP_3D_PITCH` 和 `VITE_AMAP_3D_ROTATION` 设置初始倾角和朝向，默认值为 50 度和 63 度。开发预览的地图右下角显示当前缩放和角度。
+查店页默认使用 GeoHUB 发布的「山城食笺查店地图」，保留校园地标并隐藏底图的餐饮标注。可用 `VITE_AMAP_3D_STYLE_ID` 更换样式。修改配置后重启 Vite。
 
 ## 代码入口
 

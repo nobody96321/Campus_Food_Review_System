@@ -13,8 +13,11 @@ const router = useRouter()
 const heroTitle = '是啊，吃什么呢'
 const keyword = computed(() => typeof route.query.q === 'string' ? route.query.q : '')
 const category = computed(() => typeof route.query.category_id === 'string' ? route.query.category_id : '')
-const view = computed(() => route.query.view === 'map' ? 'map' : 'list')
 const page = computed(() => Math.max(1, parseInt(route.query.page, 10) || 1))
+const view = computed(() => {
+  const requested = route.query.view
+  return requested === 'list' || (requested == null && page.value > 1) ? 'list' : 'map'
+})
 const searchText = ref(keyword.value)
 const shops = ref([])
 const categories = ref([])
@@ -29,7 +32,7 @@ let controller
 function browseQuery(changes = {}) {
   const design = import.meta.env.DEV && route.query.design === '1' ? { design: '1' } : {}
   const next = { q: keyword.value, category_id: category.value, view: view.value, page: 1, ...design, ...changes }
-  return Object.fromEntries(Object.entries(next).filter(([key, value]) => value && !(key === 'view' && value === 'list') && !(key === 'page' && value === 1)))
+  return Object.fromEntries(Object.entries(next).filter(([key, value]) => value && !(key === 'view' && value === 'map') && !(key === 'page' && value === 1)))
 }
 
 function navigate(changes) {
